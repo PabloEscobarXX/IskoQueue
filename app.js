@@ -2650,4 +2650,36 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   });
 }
 
+function updateOfflineStatus() {
+  const status = document.getElementById("offline-status");
+  if (!status) return;
+  status.hidden = false;
+  status.classList.toggle("is-offline", !navigator.onLine);
+  status.textContent = navigator.onLine ? "Checking offline cache..." : "Offline mode active";
+
+  if ("caches" in window) {
+    caches.open("iskoqueue-offline-v1").then(async (cache) => {
+      const required = ["./index.html", "./app.js", "./styles.css", "./leaflet.js"];
+      const responses = await Promise.all(required.map((path) => cache.match(path)));
+      if (responses.every(Boolean)) {
+        status.hidden = false;
+        status.classList.remove("is-offline");
+        status.textContent = navigator.onLine ? "Offline ready" : "Offline ready · Working offline";
+      } else if (!navigator.onLine) {
+        status.classList.add("is-offline");
+        status.textContent = "Offline cache incomplete";
+      }
+    }).catch(() => {});
+  }
+}
+
+window.addEventListener("online", updateOfflineStatus);
+window.addEventListener("offline", updateOfflineStatus);
+window.addEventListener("load", () => {
+  updateOfflineStatus();
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.ready.then(updateOfflineStatus).catch(() => {});
+  }
+});
+
 startApp();
