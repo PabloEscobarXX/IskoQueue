@@ -1327,6 +1327,9 @@ function orderStatusLabel(order) {
 }
 
 function orderTrackingText(order) {
+  if (order && order.orderStatus === "cancelled" && order.cancellationReason === "payment-rejected") {
+    return "Cancelled: The vendor rejected your payment details. Please place a new order with a valid reference number.";
+  }
   const status = orderStatusLabel(order);
   if (order && order.queueNumber) return `Status: ${status} · Queue number: ${order.queueNumber}`;
   return status === "Awaiting Confirmation"
@@ -1899,7 +1902,11 @@ function renderVendorOrders(stallId) {
       ? `Demo received · ${paymentMethod}`
       : order.paymentStatus === "vendor-confirmed"
         ? `Vendor confirmed · ${paymentMethod} (demo)`
-        : `Unpaid${paymentMethod ? ` · ${paymentMethod}` : ""}`;
+        : order.paymentStatus === "pending-verification"
+          ? `Pending verification · ${paymentMethod}`
+          : order.paymentStatus === "rejected"
+            ? `Rejected · ${paymentMethod}`
+            : `Unpaid${paymentMethod ? ` · ${paymentMethod}` : ""}`;
     statusCell.textContent = orderTrackingText(order);
     row.append(dateCell, customerCell, itemsCell, totalCell, paymentCell, statusCell);
     list.appendChild(row);
@@ -1958,18 +1965,26 @@ function updateVendorPaymentStatus(orderId, stallId, paymentStatus) {
     if (!Array.isArray(orders)) throw new Error("Saved order data is invalid.");
     const order = orders.find((entry) => entry && entry.id === orderId && Number(entry.stallId) === Number(stallId));
     if (!order) return;
+    if (order.paymentStatus !== "pending-verification" || order.orderStatus !== "awaiting-confirmation") {
+      throw new Error("This payment is no longer awaiting verification for an active order.");
+    }
     order.paymentStatus = paymentStatus;
     order.paymentStatusUpdatedAt = new Date().toISOString();
     if (paymentStatus === "vendor-confirmed") {
       order.confirmedAt = order.paymentStatusUpdatedAt;
       order.confirmedBy = currentUser()?.email || "";
+    } else if (paymentStatus === "rejected") {
+      order.orderStatus = "cancelled";
+      order.statusUpdatedAt = order.paymentStatusUpdatedAt;
+      order.cancelledAt = order.paymentStatusUpdatedAt;
+      order.cancellationReason = "payment-rejected";
     }
     localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
     renderVendorOrders(stallId);
     document.getElementById("vendor-order-alert").textContent =
       paymentStatus === "vendor-confirmed"
         ? "Payment confirmed and recorded."
-        : "Payment marked as rejected.";
+        : "Payment rejected. The order was cancelled and the customer can place a new order.";
   } catch (err) {
     document.getElementById("vendor-order-alert").textContent = `Could not update payment: ${err.message}`;
   }
