@@ -1,4 +1,4 @@
-const CACHE_NAME = "iskoqueue-offline-v1";
+const CACHE_NAME = "iskoqueue-offline-v2";
 const APP_SHELL = [
   "./",
   "./index.html",

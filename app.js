@@ -2646,31 +2646,44 @@ async function startApp() {
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => updateOfflineStatus())
+      .catch(() => {
+        const status = document.getElementById("offline-status");
+        if (status) {
+          status.classList.add("is-offline");
+          status.textContent = "Offline setup unavailable";
+        }
+      });
   });
 }
 
 function updateOfflineStatus() {
   const status = document.getElementById("offline-status");
   if (!status) return;
-  status.hidden = false;
   status.classList.toggle("is-offline", !navigator.onLine);
-  status.textContent = navigator.onLine ? "Checking offline cache..." : "Offline mode active";
 
-  if ("caches" in window) {
-    caches.open("iskoqueue-offline-v1").then(async (cache) => {
-      const required = ["./index.html", "./app.js", "./styles.css", "./leaflet.js"];
-      const responses = await Promise.all(required.map((path) => cache.match(path)));
-      if (responses.every(Boolean)) {
-        status.hidden = false;
-        status.classList.remove("is-offline");
-        status.textContent = navigator.onLine ? "Offline ready" : "Offline ready · Working offline";
-      } else if (!navigator.onLine) {
-        status.classList.add("is-offline");
-        status.textContent = "Offline cache incomplete";
-      }
-    }).catch(() => {});
+  if (!("caches" in window) || !("serviceWorker" in navigator)) {
+    status.classList.add("is-offline");
+    status.textContent = "Offline access requires a supported browser";
+    return;
   }
+
+  status.textContent = navigator.onLine ? "Checking offline cache..." : "Checking saved offline files...";
+  caches.open("iskoqueue-offline-v2").then(async (cache) => {
+    const required = ["./index.html", "./app.js", "./styles.css", "./leaflet.js"];
+    const responses = await Promise.all(required.map((path) => cache.match(path)));
+    if (responses.every(Boolean)) {
+      status.classList.remove("is-offline");
+      status.textContent = navigator.onLine ? "Offline ready" : "Offline ready · Working offline";
+    } else {
+      status.classList.add("is-offline");
+      status.textContent = navigator.onLine ? "Saving files for offline use..." : "Offline cache incomplete";
+    }
+  }).catch(() => {
+    status.classList.add("is-offline");
+    status.textContent = "Could not check offline cache";
+  });
 }
 
 window.addEventListener("online", updateOfflineStatus);

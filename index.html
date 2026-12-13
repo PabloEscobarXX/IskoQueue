@@ -175,6 +175,7 @@
         <button class="submit" type="submit">Log in</button>
         <button class="link-btn dark" type="button" id="show-reset-form">Forgot password?</button>
         <p class="auth-demo-credentials">Demo customer account · Local demo only<br />Email: <strong>demo.customer@iskoqueue.local</strong><br />Password: <strong>CustomerDemo2026!</strong></p>
+        <p class="offline-status" id="offline-status" role="status" aria-live="polite">Checking offline cache...</p>
       </form>
 
       <form id="reset-password-form" hidden>
@@ -594,8 +595,6 @@
     <button type="button" data-nav="cart" aria-pressed="false"><span class="nav-cart-icon" aria-hidden="true">🛒</span><span>Cart</span><span class="nav-cart-count" id="nav-cart-count">0</span></button>
     <button type="button" data-nav="profile" aria-pressed="false"><span aria-hidden="true">●</span><span>Profile</span></button>
   </nav>
-
-  <div class="offline-status" id="offline-status" role="status" aria-live="polite" hidden></div>
 
   <script src="leaflet.js"></script>
   <script src="jspdf.umd.min.js"></script>

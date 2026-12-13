@@ -43,19 +43,16 @@ h1, h2, h3 {
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .offline-status {
-  position: fixed;
-  z-index: 1400;
-  right: 16px;
-  bottom: calc(var(--bottom-nav-height) + 12px);
-  max-width: calc(100vw - 32px);
+  width: 100%;
+  margin: 4px 0 0;
   padding: 9px 12px;
   border: 1px solid #b7d8c5;
-  border-radius: 999px;
+  border-radius: 10px;
   background: #edf7f1;
-  box-shadow: 0 6px 18px rgba(30,36,48,.16);
   color: #28724d;
   font-size: .78rem;
   font-weight: 800;
+  text-align: center;
 }
 .offline-status.is-offline { border-color: #e8c29b; background: #fff5e8; color: #96551d; }
 
